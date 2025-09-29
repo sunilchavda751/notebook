@@ -1,0 +1,9 @@
+{
+  "projects": {
+    "default": "entry-tracker-c3526",
+    "entry": "entry-tracker-c3526",
+    "entrytracker": "entry-tracker-c3526"
+  },
+  "targets": {},
+  "etags": {}
+}

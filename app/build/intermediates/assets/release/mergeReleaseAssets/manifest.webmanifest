@@ -1,0 +1,20 @@
+﻿{
+  "name": "Entry Tracker",
+  "short_name": "Entries",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2196F3",
+  "icons": [
+    {
+      "src": "mipmap/ic_launcher.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "mipmap/ic_launcher_round.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

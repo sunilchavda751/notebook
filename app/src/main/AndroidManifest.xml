@@ -1,0 +1,23 @@
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.entrytracker">
+
+    <!-- Needed to load CDN scripts from your HTML -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <application
+        android:label="EntryTracker"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar">`n        <activity android:name=".SplashActivity" android:exported="true">`n            <intent-filter>`n                <action android:name="android.intent.action.MAIN" />`n                <category android:name="android.intent.category.LAUNCHER" />`n            </intent-filter>`n        </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
+

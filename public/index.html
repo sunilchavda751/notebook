@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Entries</title>
+
+  <!-- PDF libs FIRST -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2196F3">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  }
+</script>
+
+
+  <style>
+    body {
+      margin: 0;
+      background: white;
+      height: 100vh;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Table area */
+    .list-area {
+      flex: 1;
+      border-bottom: 2px solid #ccc;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 4px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    th {
+      background: #f0f0f0;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    /* Highlight when user long-presses a row */
+    .selected-row {
+      background: #fff3cd !important; /* soft yellow */
+    }
+
+    /* Input form */
+    .wrap {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      padding: 6px;
+      box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    select, input, button {
+      padding: 6px;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    #entryNo { width: 60px; text-align: center; }
+
+    button {
+      background: #2196F3;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      font-size: 13px;
+    }
+    button:hover { background: #1976D2; }
+
+    /* ✅ Desktop layout */
+    @media (min-width: 768px) {
+      body { flex-direction: row; }
+      .wrap {
+        position: relative;
+        transform: none;
+        left: 0;
+        bottom: 0;
+        max-width: 280px;
+        height: 100vh;
+        box-shadow: none;
+        border-right: 2px solid #ccc;
+      }
+      .list-area {
+        flex: 1;
+        max-height: 100vh;
+        border-bottom: none;
+      }
+    }
+
+    /* Button Bar (fixed above form, slim style) */
+    .button-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      background: #333;
+      border-top: 1px solid #888;
+      border-bottom: 1px solid #888;
+      height: 25px;
+      z-index: 15;
+    }
+    .button-bar button {
+      flex: 1;
+      background: #444;
+      color: white;
+      border: none;
+      border-right: 1px solid #666;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      height: 100%;
+      line-height: 36px;
+      padding: 0;
+    }
+    .button-bar button:last-child { border-right: none; }
+    .button-bar button:hover { background: #555; }
+
+    /* View area + overlay (table stays fixed, overlay slides) */
+    .view-area {
+      position: relative;
+      flex: 1;
+      border-bottom: 2px solid #ccc;
+      max-height: 60vh;
+      overflow: hidden;
+    }
+    .view-area .list-area { border-bottom: 0; max-height: 100%; }
+
+    .overlay-page {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      z-index: 2;
+      transform: translateX(100%);
+      transition: transform 0.28s ease;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .overlay-page.show { transform: translateX(0); }
+
+    /* Filter UI */
+    .filter-box { padding: 10px; }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filtered-wrapper { overflow-x: auto; }
+    #filteredTable { display: none; }
+
+    .result-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .result-toolbar .left,
+    .result-toolbar .right { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: #d9534f;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-weight: 700;
+    }
+    .pdf-btn {
+      background: #4CAF50;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-weight: 700;
+    }
+    
+    /* ✅ Prevent text selection and native long-press actions */
+table, table * {
+  -webkit-user-select: none;       /* Safari / Chrome */
+  -moz-user-select: none;          /* Firefox */
+  -ms-user-select: none;           /* IE / Edge */
+  user-select: none;               /* Standard */
+  -webkit-touch-callout: none;     /* ⛔ iOS long press menu */
+}
+    
+    
+  </style>
+</head>
+<body>
+
+
+  <!-- View area: table stays fixed; overlay slides over it -->
+  <div class="view-area">
+    <div class="list-area">
+      <table id="entryTable">
+        <thead>
+  <tr>
+    <th>No.</th>
+    <th>તારીખ</th>
+    <th>આઈટમ</th>
+    <th>પાર્ટી</th>
+    <th>વજન</th>
+    <th>મણ</th>
+    <th>રકમ</th>
+    <th>ગાડીનંબર</th>
+  </tr>
+</thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Overlay "લિસ્ટ" page (filters + results) -->
+    <div class="overlay-page" id="blankPage">
+      <div class="filter-box">
+
+        <!-- Filters -->
+        <div id="filterInputs">
+          <h3>એન્ટ્રી ફિલ્ટર કરો</h3>
+          <div class="filter-grid">
+            <div>
+              <label>તારીખ થી:</label>
+              <input type="date" id="fromDate" />
+            </div>
+            <div>
+              <label>તારીખ સુધી:</label>
+              <input type="date" id="toDate" />
+            </div>
+            <div>
+              <input type="text" id="filterParty" placeholder="પાર્ટી" />
+            </div>
+            
+            <br>
+            <div>
+              <input type="text" id="filterWeight" placeholder="વજન" />
+            </div>
+            
+            <br>
+            <div>
+              <input type="text" id="filterAmount" placeholder="રકમ" />
+            </div>
+            <div style="grid-column: span 2;">
+              <button onclick="applyFilters()">Search</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div id="filterResult" style="display:none;">
+          <div class="result-toolbar">
+            <div class="left">
+              <button class="icon-btn" title="Close list" onclick="hideFiltered()">✖</button>
+            </div>
+            <div class="right">
+              <button class="pdf-btn" onclick="downloadPDF()">Download PDF</button>
+            </div>
+          </div>
+
+          <div class="filtered-wrapper">
+            <table id="filteredTable" style="margin-top:10px; border-collapse: collapse; width: 100%;">
+            <thead>
+  <tr>
+    <th>No.</th>
+    <th>તારીખ</th>
+    <th>આઈટમ</th>
+    <th>પાર્ટી</th>
+    <th>વજન</th>
+    <th>મણ</th> <!-- ✅ ADD THIS -->
+    <th>રકમ</th>
+    <th>ગાડીનંબર</th>
+  </tr>
+</thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Button Bar -->
+  <div class="button-bar">
+    <button id="btnEntry">એન્ટ્રી</button>
+    <button id="btnList">લિસ્ટ</button>
+  </div>
+
+  <!-- Form -->
+  <div class="wrap">
+    <input type="text" id="entryNo" readonly placeholder="" />
+    <select id="item">
+      <option disabled selected>આઈટમ પસંદ કરો</option>
+      <option>રંજકો</option>
+      <option>જુવાર</option>
+      <option>મકાઈ</option>
+      <option>ઠાલિયા</option>
+      <option>ગાંઠડી</option>
+      <option>ખોડ</option>
+      <option>ભૂંસો</option>
+    </select>
+    <input type="text" id="party" placeholder="પાર્ટી" />
+    <input type="text" id="weight" placeholder="વજન" />
+    <input type="text" id="amount" placeholder="રકમ" />
+    <input type="text" id="vehicle" placeholder="ગાડીનંબર" />
+    <button onclick="addEntry()">Add Entry</button>
+  </div>
+
+
+  <!-- Long-press popup -->
+  <div id="popup" style="display:none; position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:white; border:1px solid #ccc; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.2); padding:10px; z-index:999;">
+    <button onclick="editSelected()">Edit</button>
+    <button onclick="deleteSelected()">Delete</button>
+  </div>
+
+  <script>
+  // ----------------- State -----------------
+  let serial = 1;
+  let entries = [];
+  let defaultOrder = [];
+  let selectedEntryIndex = null;
+  let selectedRowEl = null; // for highlight
+  let indexByNo = {};       // no -> entries index
+  const STORAGE_KEY = "entriesData";
+
+  // ----------------- UI helpers -----------------
+  function placeButtonBar() {
+    const bar = document.querySelector('.button-bar');
+    const wrap = document.querySelector('.wrap');
+    if (!bar || !wrap) return;
+    const h = wrap.getBoundingClientRect().height;
+    bar.style.bottom = `${h}px`;
+  }
+  window.addEventListener('load', placeButtonBar);
+  window.addEventListener('resize', placeButtonBar);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(placeButtonBar).observe(document.querySelector('.wrap'));
+  }
+
+  function updateEntryNo() {
+    document.getElementById("entryNo").value = entries.length + 1;
+  }
+
+  function rebuildIndexByNo() {
+    indexByNo = {};
+    entries.forEach((e, i) => { indexByNo[e.no] = i; });
+  }
+
+  // ----------------- Storage -----------------
+  function saveToLocalStorage() {
+    try {
+      if (Array.isArray(entries)) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      }
+    } catch (err) {
+      console.error("Failed to save entries:", err);
+      alert("Could not save entries to this browser.");
+    }
+  }
+  // Back-compat shims (in case other code calls these names)
+  const saveEntries = () => saveToLocalStorage();
+  const resetForm   = () => clearForm();
+
+  function loadFromLocalStorage() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("entriesData");
+      if (saved && saved !== "[]" && saved.trim() !== "") {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          entries = parsed;
+          defaultOrder = [...entries];
+          serial = entries.length + 1;
+          rebuildIndexByNo();
+          renderTable(entries);
+        } else {
+          console.warn("Saved data is not an array. Ignoring.");
+        }
+      } else {
+        console.info("No saved entries found.");
+      }
+    } catch (err) {
+      console.error("Failed to load saved entries:", err);
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          localStorage.setItem(STORAGE_KEY + "backup" + Date.now(), raw);
+        }
+      } catch (e2) {}
+      alert("Saved data could not be read. A backup copy was kept.");
+    } finally {
+      updateEntryNo();
+    }
+  }
+
+  // ----------------- Overlay switching -----------------
+  const blankPage = document.getElementById('blankPage');
+  const btnEntry = document.getElementById('btnEntry');
+  const btnList  = document.getElementById('btnList');
+
+  btnEntry.addEventListener('click', () => {
+    blankPage.classList.remove('show');
+    btnEntry.classList.add('active');
+    btnList.classList.remove('active');
+    clearSelection();
+  });
+  btnList.addEventListener('click', () => {
+    document.getElementById("filterInputs").style.display = "block";
+    document.getElementById("filterResult").style.display = "none";
+    document.getElementById("filteredTable").style.display = "none";
+    blankPage.classList.add('show');
+    btnList.classList.add('active');
+    btnEntry.classList.remove('active');
+    clearSelection();
+  });
+  btnEntry.classList.add('active');
+
+  // ----------------- Add / Edit / Delete -----------------
+  function addEntry() {
+    // ✅ No #date input in the form → use today's date automatically
+    const date    = new Date().toLocaleDateString("en-GB"); // dd/mm/yyyy
+    const item    = document.getElementById("item").value;
+    const party   = document.getElementById("party").value;
+    const weight  = document.getElementById("weight").value;
+    const amount  = document.getElementById("amount").value;
+    const vehicle = document.getElementById("vehicle").value;
+
+    if (item === "આઈટમ પસંદ કરો" || !party || !weight || !amount || !vehicle) {
+      alert("કૃપા કરીને તમામ ફીલ્ડ્સ ભરો.");
+      return;
+    }
+
+    const no  = entries.length + 1;
+    const man = (parseFloat(weight) / 40).toFixed(2);
+
+    const entry = { no, date, item, party, weight, man, amount, vehicle };
+    entries.push(entry);
+    defaultOrder = [...entries];
+    rebuildIndexByNo();
+    saveToLocalStorage();
+    renderTable(entries);
+    updateEntryNo();
+    clearForm(); // aka resetForm()
+  }
+
+  function deleteSelected() {
+    if (selectedEntryIndex !== null) {
+      entries.splice(selectedEntryIndex, 1);
+      defaultOrder = [...entries];
+      rebuildIndexByNo();
+      saveToLocalStorage();
+      renderTable(entries);
+      updateEntryNo();
+      hidePopup();
+      if (document.getElementById("filterResult").style.display === "block") applyFilters();
+      clearSelection();
+    }
+  }
+
+  function editSelected() {
+    if (selectedEntryIndex !== null) {
+      const entry = entries[selectedEntryIndex];
+      document.getElementById("entryNo").value = entry.no;
+      document.getElementById("item").value = entry.item;
+      document.getElementById("party").value = entry.party;
+      document.getElementById("weight").value = entry.weight;
+      document.getElementById("amount").value = entry.amount;
+      document.getElementById("vehicle").value = entry.vehicle;
+
+      const btn = document.querySelector(".wrap button");
+      btn.textContent = "Update";
+      btn.onclick = function () {
+        entry.item    = document.getElementById("item").value;
+        entry.party   = document.getElementById("party").value;
+        entry.weight  = document.getElementById("weight").value;
+        entry.amount  = document.getElementById("amount").value;
+        entry.vehicle = document.getElementById("vehicle").value;
+
+        entries[selectedEntryIndex] = entry;
+        defaultOrder = [...entries];
+        rebuildIndexByNo();
+        saveToLocalStorage();
+        renderTable(entries);
+        updateEntryNo();
+        hidePopup();
+
+        btn.textContent = "Add Entry";
+        btn.onclick = addEntry;
+        clearForm();
+
+        if (document.getElementById("filterResult").style.display === "block") applyFilters();
+      };
+      hidePopup();
+    }
+  }
+
+  function clearForm() {
+    document.getElementById("item").selectedIndex = 0;
+    document.getElementById("party").value = "";
+    document.getElementById("weight").value = "";
+    document.getElementById("amount").value = "";
+    document.getElementById("vehicle").value = "";
+  }
+
+  // ----------------- Table render & sort -----------------
+  function clearSelection() {
+    if (selectedRowEl) selectedRowEl.classList.remove('selected-row');
+    selectedRowEl = null;
+    selectedEntryIndex = null;
+  }
+
+  function setupLongPress(row, indexInEntries) {
+    let pressTimer = null;
+    const start = () => {
+      pressTimer = setTimeout(() => {
+        clearSelection();
+        selectedEntryIndex = indexInEntries;
+        selectedRowEl = row;
+        selectedRowEl.classList.add('selected-row');
+        showPopup(indexInEntries);
+      }, 1300);
+    };
+    const cancel = () => { clearTimeout(pressTimer); };
+    row.addEventListener('mousedown', start);
+    row.addEventListener('mouseup', cancel);
+    row.addEventListener('mouseleave', cancel);
+    row.addEventListener('touchstart', start, { passive: true });
+    row.addEventListener('touchend', cancel);
+  }
+
+  function renderTable(data) {
+    const tableBody = document.querySelector("#entryTable tbody");
+    tableBody.innerHTML = "";
+    data.forEach((e) => {
+      const idx = indexByNo[e.no];
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${e.no}</td>
+        <td>${e.date}</td>
+        <td>${e.item}</td>
+        <td>${e.party}</td>
+        <td>${e.weight}</td>
+        <td>${e.man || (parseFloat(e.weight) / 40).toFixed(2)}</td>
+        <td>${e.amount}</td>
+        <td>${e.vehicle}</td>
+      `;
+      setupLongPress(row, idx);
+      tableBody.appendChild(row);
+    });
+  }
+
+  // Sort by clicking headers (uses column index instead of data-col attrs)
+  document.querySelectorAll("#entryTable th").forEach((th, idx) => {
+    th.addEventListener("click", () => {
+      if (idx === 0) { renderTable(defaultOrder); return; }
+      const sorted = [...entries].sort((a, b) => {
+        const d = s => new Date(s.split("/").reverse().join("-")); // dd/mm/yyyy → Date
+        const manA = parseFloat(a.weight || 0) / 40;
+        const manB = parseFloat(b.weight || 0) / 40;
+        let valA, valB;
+        switch (idx) {
+          case 1: valA = d(a.date); valB = d(b.date); break;
+          case 2: valA = a.item;    valB = b.item;    break;
+          case 3: valA = a.party;   valB = b.party;   break;
+          case 4: valA = parseFloat(a.weight) || 0; valB = parseFloat(b.weight) || 0; break;
+          case 5: valA = manA; valB = manB; break; // મણ
+          case 6: valA = parseFloat(a.amount) || 0; valB = parseFloat(b.amount) || 0; break;
+          case 7: valA = a.vehicle; valB = b.vehicle; break;
+          default: return 0;
+        }
+        if (valA < valB) return -1;
+        if (valA > valB) return 1;
+        return 0;
+      });
+      renderTable(sorted);
+    });
+  });
+
+  // ----------------- Popup -----------------
+  function showPopup(index) {
+    selectedEntryIndex = index;
+    document.getElementById("popup").style.display = "block";
+  }
+  function hidePopup() {
+    document.getElementById("popup").style.display = "none";
+  }
+  document.addEventListener("click", function (e) {
+    const popup = document.getElementById("popup");
+    if (popup.style.display === "block" && !popup.contains(e.target)) {
+      popup.style.display = "none";
+    }
+  });
+
+  // ----------------- Filters & PDF -----------------
+  function applyFilters() {
+    const from   = document.getElementById("fromDate").value;
+    const to     = document.getElementById("toDate").value;
+    const party  = document.getElementById("filterParty").value.toLowerCase();
+    const weight = document.getElementById("filterWeight").value;
+    const amount = document.getElementById("filterAmount").value;
+
+    const filtered = entries.filter(e => {
+      let ok = true;
+      const entryDate = new Date(e.date.split("/").reverse().join("-"));
+      if (from && entryDate < new Date(from)) ok = false;
+      if (to   && entryDate > new Date(to))   ok = false;
+      if (party  && !e.party.toLowerCase().includes(party)) ok = false;
+      if (weight && e.weight !== weight) ok = false;
+      if (amount && e.amount !== amount) ok = false;
+      return ok;
+    });
+
+    renderFilteredTable(filtered);
+    if (filtered.length > 0) {
+      document.getElementById("filteredTable").style.display = "table";
+      document.getElementById("filterInputs").style.display = "none";
+      document.getElementById("filterResult").style.display = "block";
+    } else {
+      document.getElementById("filteredTable").style.display = "none";
+      alert("કોઈ મળતી એન્ટ્રી મળી નથી.");
+    }
+    clearSelection();
+  }
+
+  function hideFiltered() {
+    document.getElementById("filterInputs").style.display = "block";
+    document.getElementById("filterResult").style.display = "none";
+    document.getElementById("filteredTable").style.display = "none";
+    clearSelection();
+  }
+
+  function renderFilteredTable(data) {
+    const tbody = document.querySelector("#filteredTable tbody");
+    tbody.innerHTML = "";
+    data.forEach(e => {
+      const row = document.createElement("tr");
+      const man = e.man || (parseFloat(e.weight) / 40).toFixed(2);
+      row.innerHTML = `
+        <td>${e.no}</td>
+        <td>${e.date}</td>
+        <td>${e.item}</td>
+        <td>${e.party}</td>
+        <td>${e.weight}</td>
+        <td>${man}</td>
+        <td>${e.amount}</td>
+        <td>${e.vehicle}</td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  function downloadPDF() {
+    const table = document.getElementById("filteredTable");
+    if (!table || table.style.display === "none") {
+      alert("પહેલાં Filter કરો!");
+      return;
+    }
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert("PDF લાઇબ્રેરી લોડ થઈ નથી. ઈન્ટરનેટ/સ્ક્રિપ્ટ URL તપાસો.");
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF("p", "pt", "a4");
+
+    const rows = [];
+    document.querySelectorAll("#filteredTable tbody tr").forEach(tr => {
+      const cols = [...tr.querySelectorAll("td")].map(td => td.textContent.trim());
+      rows.push(cols);
+    });
+    if (rows.length === 0) {
+      alert("ડેટા નથી.");
+      return;
+    }
+    const headers = [["No.", "તારીખ", "આઈટમ", "પાર્ટી", "વજન", "મણ", "રકમ", "ગાડીનંબર"]];
+    const opts = {
+      head: headers,
+      body: rows,
+      margin: { top: 30, right: 20, bottom: 20, left: 20 },
+      styles: { fontSize: 10 },
+      headStyles: { fillColor: [33, 150, 243] }
+    };
+    if (typeof doc.autoTable === "function") {
+      doc.autoTable(opts);
+    } else if (window.jspdf && typeof window.jspdf.autoTable === "function") {
+      window.jspdf.autoTable(doc, opts);
+    } else {
+      alert("PDF ટેબલ પ્લગિન (autotable) લોડ થયું નથી.");
+      return;
+    }
+    try {
+      doc.save("filtered-entries.pdf");
+    } catch (e) {
+      try {
+        const blob = doc.output("blob");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "filtered-entries.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e2) {
+        try { doc.output("dataurlnewwindow"); } catch (e3) { alert("PDF ડાઉનલોડ કરી શક્યા નથી."); }
+      }
+    }
+  }
+
+  // ----------------- Init -----------------
+  loadFromLocalStorage();
+  updateEntryNo();
+
+  // (Optional) long-press support for filtered rows (if you need it later)
+  function attachRowHandlers(row, indexInEntries, tbodySelector) {
+    let pressTimer = null;
+    const start = () => {
+      pressTimer = setTimeout(() => {
+        clearSelection();
+        selectedEntryIndex = indexInEntries;
+        selectedRowEl = row;
+        selectedRowEl.classList.add('selected-row');
+        showPopup(indexInEntries);
+      }, 600);
+    };
+    const cancel = () => clearTimeout(pressTimer);
+    row.addEventListener('mousedown', start);
+    row.addEventListener('mouseup', cancel);
+    row.addEventListener('mouseleave', cancel);
+    row.addEventListener('touchstart', start, { passive: true });
+    row.addEventListener('touchend', cancel);
+  }
+</script>
+</body>
+</html>
