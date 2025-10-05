@@ -1,4 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EntryTracker</string>
+
+    <!-- 🔥 Add this line exactly as shown below -->
+    <string name="default_web_client_id">15620493417-cvinmv8595c1nago5pldaktj57ovt081.apps.googleusercontent.com</string>
 </resources>

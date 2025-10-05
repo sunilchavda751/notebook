@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "15620493417",
+    "project_id": "entry-tracker-c3526",
+    "storage_bucket": "entry-tracker-c3526.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:15620493417:android:4b271fbb1e33ee89c8d2f8",
+        "android_client_info": {
+          "package_name": "com.example.entrytracker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "15620493417-410ccqh85fd53mvp6tpm570dvd90nhkn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.entrytracker",
+            "certificate_hash": "361eb9b2b3a0fbb0b82110ab35ee900f430255b1"
+          }
+        },
+        {
+          "client_id": "15620493417-cvinmv8595c1nago5pldaktj57ovt081.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKUx1HvHR6SCFpUdqHNidhtWS7oJ4YW-0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "15620493417-cvinmv8595c1nago5pldaktj57ovt081.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,50 +1,66 @@
 [
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-mdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-mdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\layout_dialog_email_login.xml.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\layout\\dialog_email_login.xml"
     },
     {
-        "merged": "com.example.entrytracker.app-release-35:/layout_activity_splash.xml.flat",
-        "source": "com.example.entrytracker.app-main-36:/layout/activity_splash.xml"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\layout_activity_main.xml.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\layout\\activity_main.xml"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xhdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\layout_activity_splash.xml.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\layout\\activity_splash.xml"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xxxhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xxxhdpi\\ic_launcher_round.png"
+        "merged": "com.example.entrytracker.app-release-42:/layout_activity_main.xml.flat",
+        "source": "com.example.entrytracker.app-main-43:/layout/activity_main.xml"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\layout_activity_splash.xml.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\layout\\activity_splash.xml"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xxxhdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-hdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-hdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\drawable_indicator_logged_in.xml.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\drawable\\indicator_logged_in.xml"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xhdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xhdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xxhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xxhdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xxhdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-mdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-mdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-hdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-hdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-hdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-hdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xhdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xxhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xxhdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xxxhdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-35:\\mipmap-xxxhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-36:\\mipmap-xxxhdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-mdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-mdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-mdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\layout_dialog_auth_choice.xml.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\layout\\dialog_auth_choice.xml"
+    },
+    {
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-hdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-release-42:\\mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\Admin\\.gradle\\daemon\\8.6\\com.example.entrytracker.app-main-43:\\mipmap-xxhdpi\\ic_launcher_round.png"
     }
 ]

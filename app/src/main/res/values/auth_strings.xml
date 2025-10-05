@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Sign in</string>
+    <string name="guest">Guest</string>
+    <string name="logged_in">Logged in</string>
+    <string name="sign_in">Sign in</string>
+</resources>

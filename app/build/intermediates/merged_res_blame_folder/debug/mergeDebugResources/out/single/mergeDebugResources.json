@@ -1,0 +1,54 @@
+[
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/layout_activity_main.xml.flat",
+        "source": "com.example.entrytracker.app-main-44:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/layout_dialog_auth_choice.xml.flat",
+        "source": "com.example.entrytracker.app-main-44:/layout/dialog_auth_choice.xml"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/layout_activity_splash.xml.flat",
+        "source": "com.example.entrytracker.app-main-44:/layout/activity_splash.xml"
+    },
+    {
+        "merged": "com.example.entrytracker.app-debug-42:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.example.entrytracker.app-main-44:/mipmap-hdpi/ic_launcher.png"
+    }
+]
