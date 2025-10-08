@@ -29,12 +29,13 @@ class MainActivity : AppCompatActivity() {
     private val db by lazy { Firebase.firestore }
     private val prefs by lazy { getSharedPreferences("auth_pref", MODE_PRIVATE) }
 
-    // ---- page ready flag (so evaluateJavascript runs after load) ----
+    // page-ready flag so evaluateJavascript runs after load
     private var pageLoaded = false
 
     private fun isGuest() = prefs.getBoolean("is_guest", false)
     private fun setGuest(v: Boolean) = prefs.edit().putBoolean("is_guest", v).apply()
 
+    /** first install / version change + not logged-in + not guest => show popup */
     private fun shouldShowGate(): Boolean {
         val saved = prefs.getLong("last_version", -1L)
         val now = try {
@@ -62,6 +63,20 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this@MainActivity, "Cloud save failed", Toast.LENGTH_SHORT).show()
                 }
         }
+
+        // Position the login badge next to the count input
+        @JavascriptInterface
+        fun placeBadgeAt(leftCss: Float, centerYCss: Float) {
+            // leftCss = x where badge's LEFT should sit (CSS px)
+            // centerYCss = vertical center of target (CSS px)
+            runOnUiThread {
+                val s = resources.displayMetrics.density // CSS px -> Android px
+                badge.measure(0, 0)
+                val halfH = badge.measuredHeight / 2f
+                badge.translationX = leftCss * s
+                badge.translationY = centerYCss * s - halfH
+            }
+        }
     }
 
     // Helper: run a JS block only after WebView is loaded
@@ -78,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         badge  = findViewById(R.id.loginBadge)
 
+        // WebView setup
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -90,12 +106,16 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
                 pageLoaded = true
-                // When page becomes ready and user is logged in, pull from cloud
+                // inject follower JS each load
+                injectBadgeFollowerJs()
+                // and try restoring data if logged-in
                 if (auth.currentUser != null) smartSync()
             }
         }
 
+        // bridge must be added before loadUrl
         webView.addJavascriptInterface(JsBridge(), "Android")
         webView.loadUrl("file:///android_asset/index.html")
 
@@ -115,10 +135,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         updateBadge()
-
-        if (shouldShowGate()) {
-            showLoginDialog()
-        }
+        if (shouldShowGate()) showLoginDialog()
     }
 
     override fun onResume() {
@@ -170,7 +187,6 @@ class MainActivity : AppCompatActivity() {
     private fun onLoginSuccess() {
         Toast.makeText(this, "Signed in", Toast.LENGTH_SHORT).show()
         updateBadge()
-        // IMPORTANT: pull first; only push if cloud is empty but local has data
         smartSync()
     }
 
@@ -178,13 +194,7 @@ class MainActivity : AppCompatActivity() {
         badge.text = if (auth.currentUser != null) getString(R.string.logged_in) else getString(R.string.guest)
     }
 
-    // ---------- SMART SYNC (fixes your issue) ----------
-    /**
-     * 1) Read cloud.
-     * 2) Read local.
-     * 3) If cloud has data -> write it to local (restore).
-     *    Else if cloud empty AND local has data -> push local to cloud.
-     */
+    // ---------- SMART SYNC ----------
     private fun smartSync() {
         val u = auth.currentUser ?: return
         db.collection("users").document(u.uid).get()
@@ -193,7 +203,6 @@ class MainActivity : AppCompatActivity() {
                 val cloudHasData = cloud.trim().isNotEmpty() && cloud.trim() != "[]"
                 Log.d("SYNC","cloud len=${cloud.length} hasData=$cloudHasData")
 
-                // read local now (after page ready)
                 runWhenPageReady {
                     val js = "(function(){return localStorage.getItem('entriesData')||'[]';})()"
                     webView.evaluateJavascript(js) { raw ->
@@ -205,19 +214,9 @@ class MainActivity : AppCompatActivity() {
                         Log.d("SYNC","local len=${local.length} hasData=$localHasData")
 
                         when {
-                            cloudHasData -> {
-                                // restore from cloud
-                                writeLocalThenRefresh(cloud)
-                                Log.d("SYNC","ACTION: PULL")
-                            }
-                            !cloudHasData && localHasData -> {
-                                // publish local to cloud
-                                pushJsonToCloud(local)
-                                Log.d("SYNC","ACTION: PUSH")
-                            }
-                            else -> {
-                                Log.d("SYNC","ACTION: NONE (both empty)")
-                            }
+                            cloudHasData -> writeLocalThenRefresh(cloud) // pull
+                            !cloudHasData && localHasData -> pushJsonToCloud(local) // push
+                            else -> Log.d("SYNC","ACTION: NONE (both empty)")
                         }
                     }
                 }
@@ -244,6 +243,34 @@ class MainActivity : AppCompatActivity() {
             .set(payload)
             .addOnSuccessListener { Log.d("SYNC", "pushed len=${json.length}") }
             .addOnFailureListener { e -> Log.e("SYNC", "push fail", e) }
+    }
+
+    // ---------- Inject JS that keeps the badge next to the count input ----------
+    private fun injectBadgeFollowerJs() {
+        val js = """
+            (function(){
+              function pick(){
+                // change selector if your count box has a different id/name/class
+                return document.getElementById('entryNo')
+                       || document.querySelector('#entryNo, input#entryNo, input[name="entryNo"], .entry-no input');
+              }
+              function upd(){
+                var el = pick();
+                if(!el || !window.Android || !Android.placeBadgeAt) return;
+                var r = el.getBoundingClientRect();
+                var x = r.right + 6;             // to the right of the box
+                var y = r.top + (r.height/2);    // vertically centered
+                Android.placeBadgeAt(x, y);
+              }
+              window.addEventListener('scroll', upd, {passive:true});
+              window.addEventListener('resize', upd);
+              document.addEventListener('click', upd, true);
+              document.addEventListener('input', upd, true);
+              setInterval(upd, 500);
+              upd();
+            })();
+        """.trimIndent()
+        runWhenPageReady { webView.evaluateJavascript(js, null) }
     }
 
     override fun onBackPressed() {

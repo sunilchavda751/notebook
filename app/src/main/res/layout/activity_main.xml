@@ -1,17 +1,21 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+﻿<!-- app/src/main/res/layout/activity_main.xml -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent">
 
     <WebView
         android:id="@+id/webView"
-        android:layout_width="match_parent" android:layout_height="match_parent" />
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <TextView
         android:id="@+id/loginBadge"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_margin="12dp" android:layout_gravity="top|end"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Guest"
+        android:textStyle="bold"
+        android:textColor="#ffffff"
         android:padding="8dp"
-        android:text="Guest" android:textStyle="bold" android:textColor="#ffffff"
         android:background="@drawable/indicator_logged_in"
-        android:clickable="true" android:focusable="true"/>
+        android:layout_gravity="top|start"
+        android:layout_margin="0dp"/>
 </FrameLayout>
