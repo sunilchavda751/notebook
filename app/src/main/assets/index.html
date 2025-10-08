@@ -369,20 +369,50 @@ table, table * {
       entries.forEach((e, i) => { indexByNo[e.no] = i; });
     }
 
-    // ----------------- Storage -----------------
     function saveToLocalStorage() {
-      try {
-        if (Array.isArray(entries)) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-        }
-      } catch (err) {
-        console.error("Failed to save entries:", err);
-        alert("Could not save entries to this browser.");
+  try {
+    if (Array.isArray(entries)) {
+      const json = JSON.stringify(entries);
+      localStorage.setItem(STORAGE_KEY, json);
+
+      // 🔁 ALSO push latest data to Android (which writes to Firestore)
+      if (window.Android && typeof window.Android.onEntriesChanged === "function") {
+        try { window.Android.onEntriesChanged(json); } catch (e) { console.log(e); }
       }
     }
-    // Back-compat shims (in case other code calls these names)
-    const saveEntries = () => saveToLocalStorage();
-    const resetForm   = () => clearForm();
+  } catch (err) {
+    console.error("Failed to save entries:", err);
+    alert("Could not save entries to this browser.");
+  }
+}
+function loadFromLocalStorage() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("entriesData");
+    if (saved && saved !== "[]" && saved.trim() !== "") {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        entries = parsed;
+        defaultOrder = [...entries];
+        serial = entries.length + 1;
+        rebuildIndexByNo();
+        renderTable(entries);
+      } else {
+        console.warn("Saved data is not an array. Ignoring.");
+      }
+    } else {
+      console.info("No saved entries found.");
+    }
+  } catch (err) {
+    console.error("Failed to load saved entries:", err);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) localStorage.setItem(STORAGE_KEY + "backup" + Date.now(), raw);
+    } catch (e2) {}
+    alert("Saved data could not be read. A backup copy was kept.");
+  } finally {
+    updateEntryNo();
+  }
+}
 
     function loadFromLocalStorage() {
       try {
@@ -439,31 +469,37 @@ table, table * {
 
     // ----------------- Add / Edit / Delete -----------------
     function addEntry() {
-      // ✅ No #date input in the form → use today's date automatically
-      const date    = new Date().toLocaleDateString("en-GB"); // dd/mm/yyyy
-      const item    = document.getElementById("item").value;
-      const party   = document.getElementById("party").value;
-      const weight  = document.getElementById("weight").value;
-      const amount  = document.getElementById("amount").value;
-      const vehicle = document.getElementById("vehicle").value;
+  // auto date (dd/mm/yyyy)
+  const date    = new Date().toLocaleDateString("en-GB");
+  const item    = document.getElementById("item").value;
+  const party   = document.getElementById("party").value;
+  const weight  = document.getElementById("weight").value;
+  const amount  = document.getElementById("amount").value;
+  const vehicle = document.getElementById("vehicle").value;
 
-      if (item === "આઈટમ પસંદ કરો" || !party || !weight || !amount || !vehicle) {
-        alert("કૃપા કરીને તમામ ફીલ્ડ્સ ભરો.");
-        return;
-      }
+  if (item === "આઈટમ પસંદ કરો" || !party || !weight || !amount || !vehicle) {
+    alert("કૃપા કરીને તમામ ફીલ્ડ્સ ભરો.");
+    return;
+  }
 
-      const no  = entries.length + 1;
-      const man = (parseFloat(weight) / 40).toFixed(2);
+  const no  = entries.length + 1;
+  const man = (parseFloat(weight) / 40).toFixed(2);
 
-      const entry = { no, date, item, party, weight, man, amount, vehicle };
-      entries.push(entry);
-      defaultOrder = [...entries];
-      rebuildIndexByNo();
-      saveToLocalStorage();
-      renderTable(entries);
-      updateEntryNo();
-      clearForm(); // aka resetForm()
-    }
+  const newObj = { no, date, item, party, weight, man, amount, vehicle };
+
+  entries.push(newObj);
+  defaultOrder = [...entries];
+  rebuildIndexByNo();
+  saveToLocalStorage();       // <-- will also call Android.onEntriesChanged()
+  renderTable(entries);
+  updateEntryNo();
+  clearForm();
+
+  // ✅ (Optional) also send THIS single entry to subcollection
+  if (window.Android && typeof window.Android.onEntryAdded === "function") {
+    try { window.Android.onEntryAdded(JSON.stringify(newObj)); } catch (e) { console.log(e); }
+  }
+}
 
     function deleteSelected() {
       if (selectedEntryIndex !== null) {
@@ -751,6 +787,68 @@ table, table * {
       row.addEventListener('touchstart', start, { passive: true });
       row.addEventListener('touchend', cancel);
     }
+
+
+
+    const userId = firebase.auth().currentUser.uid;
+db.collection("users").doc(userId).get().then(doc => {
+    if (doc.exists) {
+        console.log("Entries:", doc.data().entriesData);
+    } else {
+        console.log("No data for this user yet.");
+    }
+});
+
+function pushEntryToAndroid(entry) {
+  if (window.Android && typeof window.Android.onEntryAdded === "function") {
+    try { window.Android.onEntryAdded(JSON.stringify(entry)); } catch (e) { console.log(e); }
+  }
+}
+
+
+    entries.push(entry);
+saveToLocalStorage();           // already pushes the whole array as backup
+pushEntryToAndroid(entry);      // NEW: save one row as a Firestore document
+
+
+
+
+
+
+
+
+/**
+ * Called by Android after it writes Firestore data into localStorage.
+ * It reloads entries from storage and refreshes the table.
+ */
+function refreshFromStorage() {
+  try {
+    // Clear existing table before reload (optional if your renderTable does it)
+    if (typeof clearTable === "function") {
+      clearTable();
+    }
+
+    // Load from localStorage again
+    loadFromLocalStorage();
+
+    // If you have a table render call, make sure it’s executed
+    if (typeof renderTable === "function") {
+      renderTable(entries);
+    }
+
+    console.log("Entries reloaded from storage.");
+  } catch (err) {
+    console.error("refreshFromStorage failed:", err);
+  }
+}
+
+
+
+
+
+
+
+
   </script>
 </body>
 </html>
