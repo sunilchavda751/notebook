@@ -1,8 +1,13 @@
 ﻿package com.example.entrytracker
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -29,13 +34,18 @@ class MainActivity : AppCompatActivity() {
     private val db by lazy { Firebase.firestore }
     private val prefs by lazy { getSharedPreferences("auth_pref", MODE_PRIVATE) }
 
-    // page-ready flag so evaluateJavascript runs after load
     private var pageLoaded = false
 
     private fun isGuest() = prefs.getBoolean("is_guest", false)
     private fun setGuest(v: Boolean) = prefs.edit().putBoolean("is_guest", v).apply()
 
-    /** first install / version change + not logged-in + not guest => show popup */
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
     private fun shouldShowGate(): Boolean {
         val saved = prefs.getLong("last_version", -1L)
         val now = try {
@@ -46,31 +56,23 @@ class MainActivity : AppCompatActivity() {
         return (auth.currentUser == null && !isGuest())
     }
 
-    // ---------- JS bridge (page → Android) ----------
+    // ---------- JS bridge ----------
     inner class JsBridge {
         @JavascriptInterface
         fun onEntriesChanged(json: String) {
             val u = auth.currentUser ?: return
-            Log.d("SYNC", "onEntriesChanged len=${json.length}")
+            Log.d("AUTH/SYNC", "onEntriesChanged len=${json.length}")
             val payload = hashMapOf("entriesData" to json, "updatedAt" to Timestamp.now())
             db.collection("users").document(u.uid)
                 .set(payload)
-                .addOnSuccessListener {
-                    Toast.makeText(this@MainActivity, "Cloud saved", Toast.LENGTH_SHORT).show()
-                }
-                .addOnFailureListener { e ->
-                    Log.e("SYNC", "push fail", e)
-                    Toast.makeText(this@MainActivity, "Cloud save failed", Toast.LENGTH_SHORT).show()
-                }
+                .addOnSuccessListener { Log.d("AUTH/SYNC", "Cloud saved") }
+                .addOnFailureListener { e -> Log.e("AUTH/SYNC", "push fail", e) }
         }
 
-        // Position the login badge next to the count input
         @JavascriptInterface
         fun placeBadgeAt(leftCss: Float, centerYCss: Float) {
-            // leftCss = x where badge's LEFT should sit (CSS px)
-            // centerYCss = vertical center of target (CSS px)
             runOnUiThread {
-                val s = resources.displayMetrics.density // CSS px -> Android px
+                val s = resources.displayMetrics.density
                 badge.measure(0, 0)
                 val halfH = badge.measuredHeight / 2f
                 badge.translationX = leftCss * s
@@ -79,7 +81,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Helper: run a JS block only after WebView is loaded
     private fun runWhenPageReady(block: () -> Unit) {
         if (pageLoaded) block() else webView.postDelayed({ runWhenPageReady(block) }, 150)
     }
@@ -89,11 +90,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         FirebaseApp.initializeApp(this)
 
+        val opts = FirebaseApp.getInstance().options
+        Log.d("AUTH/CFG", "projectId=${opts.projectId}, appId=${opts.applicationId}, apiKey=${opts.apiKey}")
+
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webView)
         badge  = findViewById(R.id.loginBadge)
 
-        // WebView setup
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -108,18 +111,14 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pageLoaded = true
-                // inject follower JS each load
-                injectBadgeFollowerJs()
-                // and try restoring data if logged-in
                 if (auth.currentUser != null) smartSync()
+                injectBadgeFollowerJs()
             }
         }
 
-        // bridge must be added before loadUrl
         webView.addJavascriptInterface(JsBridge(), "Android")
         webView.loadUrl("file:///android_asset/index.html")
 
-        // badge: tap to login, long-press to logout
         badge.setOnClickListener {
             if (auth.currentUser == null) showLoginDialog()
             else Toast.makeText(this, "Already logged in", Toast.LENGTH_SHORT).show()
@@ -130,6 +129,7 @@ class MainActivity : AppCompatActivity() {
                 setGuest(false)
                 updateBadge()
                 Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
+                showLoginDialog()
             }
             true
         }
@@ -143,51 +143,99 @@ class MainActivity : AppCompatActivity() {
         if (auth.currentUser != null) smartSync()
     }
 
-    // ---------- Login ----------
+    // ---------- Login dialog ----------
     private fun showLoginDialog() {
         val v = layoutInflater.inflate(R.layout.dialog_email_login, null)
         val dlg = AlertDialog.Builder(this).setView(v).setCancelable(false).create()
 
-        v.findViewById<android.widget.Button>(R.id.btnGuest).setOnClickListener {
-            setGuest(true); updateBadge(); dlg.dismiss()
+        val btnGuest = v.findViewById<android.widget.Button>(R.id.btnGuest)
+        val btnLogin = v.findViewById<android.widget.Button>(R.id.btnLogin)
+        val etEmail  = v.findViewById<android.widget.EditText>(R.id.etEmail)
+        val etPass   = v.findViewById<android.widget.EditText>(R.id.etPass)
+
+        fun setBusy(busy: Boolean, msg: String? = null) {
+            btnLogin.isEnabled = !busy
+            btnGuest.isEnabled = !busy
+            btnLogin.text = msg ?: if (busy) "Signing in…" else "Sign in / Sign up"
         }
 
-        v.findViewById<android.widget.Button>(R.id.btnLogin).setOnClickListener {
-            val email = v.findViewById<android.widget.EditText>(R.id.etEmail).text.toString().trim()
-            val pass  = v.findViewById<android.widget.EditText>(R.id.etPass).text.toString().trim()
+        btnGuest.setOnClickListener {
+            setGuest(true)
+            updateBadge()
+            dlg.dismiss()
+        }
+
+        btnLogin.setOnClickListener {
+            val email = etEmail.text.toString().trim()
+            val pass  = etPass.text.toString().trim()
             if (email.isEmpty() || pass.length < 6) {
                 Toast.makeText(this, "Valid email & 6+ char password required", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            auth.signInWithEmailAndPassword(email, pass).addOnCompleteListener { t ->
-                if (t.isSuccessful) {
-                    setGuest(false); onLoginSuccess(); dlg.dismiss()
-                } else {
-                    auth.createUserWithEmailAndPassword(email, pass).addOnCompleteListener { c ->
+            if (!isOnline()) {
+                Toast.makeText(this, "No internet connection", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            setBusy(true, "Signing in…")
+
+            val handler = Handler(Looper.getMainLooper())
+            val slowHint = Runnable { if (dlg.isShowing) btnLogin.text = "Still trying… slow network" }
+            val hardTimeout = Runnable {
+                setBusy(false)
+                Toast.makeText(this, "Login timed out. Please try again.", Toast.LENGTH_LONG).show()
+            }
+            handler.postDelayed(slowHint, 8_000)     // slow hint after 8s
+            handler.postDelayed(hardTimeout, 20_000) // hard timeout after 20s
+
+            fun clearTimers() {
+                handler.removeCallbacks(slowHint)
+                handler.removeCallbacks(hardTimeout)
+            }
+
+            fun onDone(success: Boolean, message: String) {
+                clearTimers()
+                setBusy(false)
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                if (success) {
+                    setGuest(false)
+                    updateBadge()
+                    dlg.dismiss()
+                    smartSync()
+                }
+            }
+
+            fun createAccount() {
+                auth.createUserWithEmailAndPassword(email, pass)
+                    .addOnCompleteListener { c ->
                         if (c.isSuccessful) {
-                            setGuest(false)
                             auth.currentUser?.updateProfile(
                                 userProfileChangeRequest { displayName = email.substringBefore("@") }
                             )
-                            onLoginSuccess(); dlg.dismiss()
+                            onDone(true, "Account created & signed in")
                         } else {
-                            val msg = c.exception?.localizedMessage ?: "Auth failed"
-                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                            onDone(false, c.exception?.localizedMessage ?: "Sign up failed")
                         }
                     }
-                }
-            }.addOnFailureListener { e ->
-                Toast.makeText(this, e.localizedMessage ?: "Sign-in failed", Toast.LENGTH_LONG).show()
+                    .addOnFailureListener { e -> onDone(false, e.localizedMessage ?: "Sign up failed") }
             }
+
+            auth.signInWithEmailAndPassword(email, pass)
+                .addOnCompleteListener { t ->
+                    if (t.isSuccessful) {
+                        onDone(true, "Signed in")
+                    } else {
+                        val msg = t.exception?.localizedMessage ?: "Sign-in failed"
+                        val notFound = msg.contains("no user record", true) ||
+                                msg.contains("doesn't exist", true) ||
+                                msg.contains("does not exist", true)
+                        if (notFound) createAccount() else onDone(false, msg)
+                    }
+                }
+                .addOnFailureListener { e -> onDone(false, e.localizedMessage ?: "Sign-in failed") }
         }
 
         dlg.show()
-    }
-
-    private fun onLoginSuccess() {
-        Toast.makeText(this, "Signed in", Toast.LENGTH_SHORT).show()
-        updateBadge()
-        smartSync()
     }
 
     private fun updateBadge() {
@@ -214,9 +262,8 @@ class MainActivity : AppCompatActivity() {
                         Log.d("SYNC","local len=${local.length} hasData=$localHasData")
 
                         when {
-                            cloudHasData -> writeLocalThenRefresh(cloud) // pull
-                            !cloudHasData && localHasData -> pushJsonToCloud(local) // push
-                            else -> Log.d("SYNC","ACTION: NONE (both empty)")
+                            cloudHasData -> writeLocalThenRefresh(cloud)
+                            !cloudHasData && localHasData -> pushJsonToCloud(local)
                         }
                     }
                 }
@@ -229,8 +276,7 @@ class MainActivity : AppCompatActivity() {
         val script = """
             (function(){
               localStorage.setItem('entriesData', "$jsSafe");
-              if (window.refreshFromStorage) { refreshFromStorage(); }
-              else { location.reload(); }
+              if (window.refreshFromStorage) { refreshFromStorage(); } else { location.reload(); }
             })();
         """.trimIndent()
         runWhenPageReady { webView.evaluateJavascript(script, null) }
@@ -245,21 +291,19 @@ class MainActivity : AppCompatActivity() {
             .addOnFailureListener { e -> Log.e("SYNC", "push fail", e) }
     }
 
-    // ---------- Inject JS that keeps the badge next to the count input ----------
     private fun injectBadgeFollowerJs() {
         val js = """
             (function(){
               function pick(){
-                // change selector if your count box has a different id/name/class
                 return document.getElementById('entryNo')
-                       || document.querySelector('#entryNo, input#entryNo, input[name="entryNo"], .entry-no input');
+                    || document.querySelector('#entryNo, input#entryNo, input[name="entryNo"], .entry-no input');
               }
               function upd(){
                 var el = pick();
                 if(!el || !window.Android || !Android.placeBadgeAt) return;
                 var r = el.getBoundingClientRect();
-                var x = r.right + 6;             // to the right of the box
-                var y = r.top + (r.height/2);    // vertically centered
+                var x = r.right + 6;
+                var y = r.top + (r.height/2);
                 Android.placeBadgeAt(x, y);
               }
               window.addEventListener('scroll', upd, {passive:true});
@@ -270,7 +314,7 @@ class MainActivity : AppCompatActivity() {
               upd();
             })();
         """.trimIndent()
-        runWhenPageReady { webView.evaluateJavascript(js, null) }
+        webView.evaluateJavascript(js, null)
     }
 
     override fun onBackPressed() {

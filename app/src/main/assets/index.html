@@ -5,10 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Entries</title>
 
-  <!-- PDF libs FIRST -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
-
 
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#2196F3">
@@ -190,13 +186,7 @@ button:hover { background: #1976D2; }
   padding: 6px 10px;
   font-weight: 700;
 }
-.pdf-btn {
-  background: #4CAF50;
-  color: #fff;
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-weight: 700;
-}
+
 
 /* Prevent text selection / long press */
 table, table * {
@@ -274,7 +264,6 @@ table, table * {
             <button class="icon-btn" title="Close list" onclick="hideFiltered()">✖</button>
           </div>
           <div class="right">
-            <button class="pdf-btn" onclick="downloadPDF()">Download PDF</button>
           </div>
         </div>
 
@@ -708,62 +697,6 @@ function loadFromLocalStorage() {
       });
     }
 
-    function downloadPDF() {
-      const table = document.getElementById("filteredTable");
-      if (!table || table.style.display === "none") {
-        alert("પહેલાં Filter કરો!");
-        return;
-      }
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        alert("PDF લાઇબ્રેરી લોડ થઈ નથી. ઈન્ટરનેટ/સ્ક્રિપ્ટ URL તપાસો.");
-        return;
-      }
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF("p", "pt", "a4");
-
-      const rows = [];
-      document.querySelectorAll("#filteredTable tbody tr").forEach(tr => {
-        const cols = [...tr.querySelectorAll("td")].map(td => td.textContent.trim());
-        rows.push(cols);
-      });
-      if (rows.length === 0) {
-        alert("ડેટા નથી.");
-        return;
-      }
-      const headers = [["No.", "તારીખ", "આઈટમ", "પાર્ટી", "વજન", "મણ", "રકમ", "ગાડીનંબર"]];
-      const opts = {
-        head: headers,
-        body: rows,
-        margin: { top: 30, right: 20, bottom: 20, left: 20 },
-        styles: { fontSize: 10 },
-        headStyles: { fillColor: [33, 150, 243] }
-      };
-      if (typeof doc.autoTable === "function") {
-        doc.autoTable(opts);
-      } else if (window.jspdf && typeof window.jspdf.autoTable === "function") {
-        window.jspdf.autoTable(doc, opts);
-      } else {
-        alert("PDF ટેબલ પ્લગિન (autotable) લોડ થયું નથી.");
-        return;
-      }
-      try {
-        doc.save("filtered-entries.pdf");
-      } catch (e) {
-        try {
-          const blob = doc.output("blob");
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "filtered-entries.pdf";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-        } catch (e2) {
-          try { doc.output("dataurlnewwindow"); } catch (e3) { alert("PDF ડાઉનલોડ કરી શક્યા નથી."); }
-        }
-      }
-    }
 
     // ----------------- Init -----------------
     loadFromLocalStorage();
